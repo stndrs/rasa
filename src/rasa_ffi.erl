@@ -167,6 +167,7 @@ ets_delete_if_value(TableRef, Kind, Key, Expected) ->
 ets_delete_if_value_alias(TableRef, Kind, Key, Expected) ->
   % Ordered-set lookup accepts numeric aliases that a literal match head rejects.
   case ets:lookup(TableRef, Key) of
+    % Recheck the value during deletion; another process may have replaced it since lookup.
     [{StoredKey, Expected}] -> ets_delete_if_value(TableRef, Kind, StoredKey, Expected);
     _ -> false
   end.
