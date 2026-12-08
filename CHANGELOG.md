@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New features
+
+- **`table.delete_if_value`**: Atomically remove a key only if its current value matches the expected value.
+
 ## v2.1.0
 
 ### Fixed

@@ -143,6 +143,17 @@ pub fn delete(table: Table(a, b), key: a) -> Result(Nil, Nil) {
   ets_delete_key_(table.ref, key)
 }
 
+/// Atomically removes the entry if its value equals `expected`.
+/// Returns `Ok(True)` if removed, `Ok(False)` if the key is absent or the
+/// value differs, and `Error(Nil)` if the table is gone or not writable.
+pub fn delete_if_value(
+  table: Table(key, value),
+  key: key,
+  expected: value,
+) -> Result(Bool, Nil) {
+  ets_delete_if_value_(table.ref, key, expected)
+}
+
 /// Deletes the table.
 pub fn drop(table: Table(a, b)) -> Result(Nil, Nil) {
   ets_delete_(table.ref)
@@ -207,3 +218,10 @@ fn ets_delete_(table: Reference) -> Result(Nil, Nil)
 
 @external(erlang, "rasa_ffi", "ets_delete")
 fn ets_delete_key_(table: Reference, key: a) -> Result(Nil, Nil)
+
+@external(erlang, "rasa_ffi", "ets_delete_if_value")
+fn ets_delete_if_value_(
+  table: Reference,
+  key: a,
+  expected: b,
+) -> Result(Bool, Nil)
