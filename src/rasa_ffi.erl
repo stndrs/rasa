@@ -13,6 +13,7 @@
   ets_to_list/1,
   ets_delete/1,
   ets_delete/2,
+  ets_delete_if_value/3,
   ets_info/2,
   monotonic_unique_int/0,
   atomics_new/0,
@@ -138,6 +139,20 @@ ets_delete(TableRef, Key) ->
   try
     ets:delete(TableRef, Key),
     {ok, nil}
+  catch error:badarg -> {error, nil}
+  end.
+
+ets_delete_if_value(TableRef, Key, Expected) ->
+  try
+    KeyEq = case ets:info(TableRef, type) of
+      ordered_set -> '==';
+      _ -> '=:='
+    end,
+    % ponytail: scans with literal guards; specialize the match head if key lookup speed matters.
+    Match = [{{'$1', '$2'},
+              [{KeyEq, '$1', {const, Key}}, {'=:=', '$2', {const, Expected}}],
+              [true]}],
+    {ok, ets:select_delete(TableRef, Match) =:= 1}
   catch error:badarg -> {error, nil}
   end.
 

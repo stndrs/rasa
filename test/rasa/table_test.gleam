@@ -55,6 +55,36 @@ pub fn delete_test() {
   let assert Error(Nil) = table.lookup(t, "key")
 }
 
+pub fn delete_if_value_test() {
+  let t =
+    table.new()
+    |> table.with_kind(table.OrderedSet)
+    |> table.with_access(table.Public)
+    |> table.build
+
+  let value = #(10, ["value"])
+  let assert Ok(Nil) = table.insert(t, "key", value)
+  let assert Ok(Nil) = table.insert(t, "other", value)
+
+  let assert Ok(False) = table.delete_if_value(t, "key", #(20, ["value"]))
+  let assert Ok(found) = table.lookup(t, "key")
+  assert found == value
+
+  let assert Ok(True) = table.delete_if_value(t, "key", value)
+  let assert Ok(False) = table.member(t, "key")
+  let assert Ok(True) = table.member(t, "other")
+  let assert Ok(False) = table.delete_if_value(t, "key", value)
+}
+
+pub fn delete_if_value_after_drop_test() {
+  let t = table.new() |> table.build
+
+  let assert Ok(Nil) = table.insert(t, "key", 10)
+  let assert Ok(True) = table.delete_if_value(t, "key", 10)
+  let assert Ok(Nil) = table.drop(t)
+  let assert Error(Nil) = table.delete_if_value(t, "key", 10)
+}
+
 pub fn drop_test() {
   let t = table.new() |> table.build
 
