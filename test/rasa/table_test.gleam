@@ -1,3 +1,5 @@
+import gleam/dict
+import gleam/dynamic
 import rasa/table
 
 pub fn insert_test() {
@@ -83,6 +85,29 @@ pub fn delete_if_value_after_drop_test() {
   let assert Ok(True) = table.delete_if_value(t, "key", 10)
   let assert Ok(Nil) = table.drop(t)
   let assert Error(Nil) = table.delete_if_value(t, "key", 10)
+}
+
+pub fn delete_if_value_ordered_set_key_alias_test() {
+  let t = table.new() |> table.with_kind(table.OrderedSet) |> table.build
+  let key = #("key", dynamic.int(1))
+  let alias = #("key", dynamic.float(1.0))
+
+  let assert Ok(Nil) = table.insert(t, key, dynamic.int(10))
+  let assert Ok(False) = table.delete_if_value(t, alias, dynamic.float(10.0))
+  let assert Ok(True) = table.delete_if_value(t, alias, dynamic.int(10))
+  let assert Ok(False) = table.member(t, key)
+}
+
+pub fn delete_if_value_map_key_test() {
+  let t = table.new() |> table.build
+  let key = dict.from_list([#("a", 1)])
+  let other = dict.insert(key, "b", 2)
+
+  let assert Ok(Nil) = table.insert(t, key, 10)
+  let assert Ok(Nil) = table.insert(t, other, 10)
+  let assert Ok(True) = table.delete_if_value(t, key, 10)
+  let assert Ok(False) = table.member(t, key)
+  let assert Ok(True) = table.member(t, other)
 }
 
 pub fn drop_test() {

@@ -144,17 +144,45 @@ ets_delete(TableRef, Key) ->
 
 ets_delete_if_value(TableRef, Key, Expected) ->
   try
-    KeyEq = case ets:info(TableRef, type) of
-      ordered_set -> '==';
-      _ -> '=:='
-    end,
-    % ponytail: scans with literal guards; specialize the match head if key lookup speed matters.
-    Match = [{{'$1', '$2'},
-              [{KeyEq, '$1', {const, Key}}, {'=:=', '$2', {const, Expected}}],
-              [true]}],
-    {ok, ets:select_delete(TableRef, Match) =:= 1}
+    Kind = ets:info(TableRef, type),
+    {ok, ets_delete_if_value(TableRef, Kind, Key, Expected)}
   catch error:badarg -> {error, nil}
   end.
+
+ets_delete_if_value(TableRef, Kind, Key, Expected) ->
+  ValueGuard = {'=:=', '$2', {const, Expected}},
+  case ets_literal_key(Key) of
+    true ->
+      Match = [{{Key, '$2'}, [ValueGuard], [true]}],
+      ets:select_delete(TableRef, Match) =:= 1 orelse
+        (Kind =:= ordered_set andalso
+         ets_delete_if_value_alias(TableRef, Kind, Key, Expected));
+    false ->
+      % Match heads treat maps as patterns and some atoms as variables.
+      KeyEq = case Kind of ordered_set -> '=='; _ -> '=:=' end,
+      Match = [{{'$1', '$2'}, [{KeyEq, '$1', {const, Key}}, ValueGuard], [true]}],
+      ets:select_delete(TableRef, Match) =:= 1
+  end.
+
+ets_delete_if_value_alias(TableRef, Kind, Key, Expected) ->
+  % Ordered-set lookup accepts numeric aliases that a literal match head rejects.
+  case ets:lookup(TableRef, Key) of
+    [{StoredKey, Expected}] -> ets_delete_if_value(TableRef, Kind, StoredKey, Expected);
+    _ -> false
+  end.
+
+ets_literal_key(Key) when is_atom(Key) ->
+  case atom_to_binary(Key) of
+    <<"_">> -> false;
+    <<"$", _/binary>> -> false;
+    _ -> true
+  end;
+ets_literal_key(Key) when is_map(Key) -> false;
+ets_literal_key(Key) when is_tuple(Key) ->
+  lists:all(fun ets_literal_key/1, tuple_to_list(Key));
+ets_literal_key([Head | Tail]) ->
+  ets_literal_key(Head) andalso ets_literal_key(Tail);
+ets_literal_key(_) -> true.
 
 ets_info(TableRef, Item) ->
   try
